@@ -79,6 +79,21 @@ export async function POST(req) {
   db.attempts = db.attempts || [];
   db.testimonials = db.testimonials || [];
 
+  const attemptsOut = () =>
+    db.attempts
+      .map((a) => ({
+        id: a.id,
+        studentId: a.studentId,
+        studentName: a.studentName || '',
+        enteredName: a.enteredName || '',
+        examId: a.examId,
+        examTitle: a.examTitle || (db.exams.find((e) => e.id === a.examId) || {}).title || '',
+        score: a.score,
+        total: a.total,
+        at: a.at,
+      }))
+      .sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
+
   if (action === 'load') {
     const storage = await storageStats();
     return Response.json({
@@ -86,7 +101,7 @@ export async function POST(req) {
       students: db.students.map(publicStudent),
       exams: db.exams,
       testimonials: db.testimonials,
-      attempts: db.attempts.map((a) => ({ id: a.id, studentId: a.studentId, examId: a.examId, score: a.score, total: a.total, at: a.at })),
+      attempts: attemptsOut(),
       storage,
     });
   }
@@ -156,9 +171,17 @@ export async function POST(req) {
       existing.courseId = p.courseId || '';
       existing.questions = questions;
     } else {
-      db.exams.push({ id: 'e' + Date.now().toString(36), title, courseId: p.courseId || '', questions, createdAt: new Date().toISOString() });
+      db.exams.push({ id: 'e' + Date.now().toString(36), title, courseId: p.courseId || '', questions, active: false, createdAt: new Date().toISOString() });
     }
     message = 'حفظ امتحان';
+  } else if (action === 'exam-toggle') {
+    const e = db.exams.find((x) => x.id === p.id);
+    if (!e) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    const on = Boolean(p.active);
+    // امتحان واحد بس مفتوح في نفس الوقت، عشان الشريط يبقى واضح للطالب
+    if (on) for (const other of db.exams) other.active = other.id === e.id;
+    else e.active = false;
+    message = on ? 'فتح امتحان' : 'قفل امتحان';
   } else if (action === 'exam-delete') {
     db.exams = db.exams.filter((x) => x.id !== p.id);
     db.attempts = db.attempts.filter((a) => a.examId !== p.id);
@@ -204,7 +227,7 @@ export async function POST(req) {
     students: db.students.map(publicStudent),
     exams: db.exams,
     testimonials: db.testimonials,
-    attempts: db.attempts.map((a) => ({ id: a.id, studentId: a.studentId, examId: a.examId, score: a.score, total: a.total, at: a.at })),
+    attempts: attemptsOut(),
     storage,
   });
 }

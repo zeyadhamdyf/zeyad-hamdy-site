@@ -41,10 +41,12 @@ export async function POST(req) {
   });
 
   db.attempts = db.attempts || [];
+  const entered = String(body.enteredName || '').trim().slice(0, 40);
   const attempt = {
     id: 'a' + Date.now().toString(36),
     studentId: student.id,
     studentName: student.name,
+    enteredName: entered && entered !== student.name ? entered : '',
     examId: exam.id,
     examTitle: exam.title,
     score,

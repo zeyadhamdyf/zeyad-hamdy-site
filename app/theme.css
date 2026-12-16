@@ -198,3 +198,34 @@ html,body{overflow-x:hidden; max-width:100%}
 
 .adm-import{margin:12px 0 4px; border:1px dashed rgba(14,27,43,.18); border-radius:14px; padding:12px; background:#fbfcfe}
 .adm-import textarea.input{width:100%; box-sizing:border-box; resize:vertical}
+
+/* شريط الامتحان المفتوح */
+.exam-bar{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+  background:linear-gradient(90deg,#c1993f,#e6c069 50%,#c1993f); color:#221a06;
+  padding:12px 16px; font-weight:800; font-size:15px; text-decoration:none;
+  box-shadow:0 6px 20px rgba(193,153,63,.35); position:relative; z-index:55}
+.exam-bar b{font-size:17px; letter-spacing:.2px}
+.exam-bar-sub{font-weight:600; font-size:13px; opacity:.75}
+.exam-bar-go{font-weight:800; font-size:18px; line-height:1}
+.exam-bar-dot{width:9px; height:9px; border-radius:50%; background:#0e1b2b; flex:0 0 auto;
+  box-shadow:0 0 0 0 rgba(14,27,43,.45); animation:examPulse 1.7s infinite}
+@keyframes examPulse{0%{box-shadow:0 0 0 0 rgba(14,27,43,.45)}70%{box-shadow:0 0 0 9px rgba(14,27,43,0)}100%{box-shadow:0 0 0 0 rgba(14,27,43,0)}}
+.exam-bar:hover{filter:brightness(1.03)}
+@media (max-width:640px){
+  .exam-bar{font-size:14px; padding:11px 12px; gap:8px}
+  .exam-bar b{font-size:15px}
+  .exam-bar-sub{display:none}
+}
+
+/* سويتش «امتحان» في الداشبورد */
+.adm-switch{display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+  background:#f1f4f8; border:1px solid rgba(14,27,43,.12); border-radius:999px; padding:5px 10px 5px 6px;
+  font-size:12px; font-weight:800; color:#43536b}
+.adm-switch input{appearance:none; -webkit-appearance:none; width:34px; height:20px; border-radius:999px;
+  background:#c8d2de; position:relative; margin:0; cursor:pointer; transition:background .15s; flex:0 0 auto}
+.adm-switch input::after{content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 3px rgba(14,27,43,.25); transition:transform .15s}
+.adm-switch input:checked{background:#c1993f}
+.adm-switch input:checked::after{transform:translateX(14px)}
+.adm-switch.on{background:#fbf5e6; border-color:rgba(193,153,63,.5); color:#8a6a1f}
+.list-item.exam-on{border-color:rgba(193,153,63,.55); background:#fffdf7}

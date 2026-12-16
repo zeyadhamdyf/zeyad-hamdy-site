@@ -1,5 +1,6 @@
 import { getContent } from '../lib/contentstore';
 import SiteHeader from './components/SiteHeader';
+import ExamBar from './components/ExamBar';
 import FloatingLinks from './components/FloatingLinks';
 import WaButton from './components/WaButton';
 import { waChat } from '../lib/wa';
@@ -83,6 +84,7 @@ export default async function Home() {
 
   return (
     <>
+      <ExamBar />
       <SiteHeader name={s.name} nameEn={s.nameEn} />
 
       <div className="wrap">

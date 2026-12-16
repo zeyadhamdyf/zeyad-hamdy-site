@@ -535,12 +535,24 @@ export default function AdminApp({ initialContent }) {
               {(st.exams || []).length ? (
                 <div style={{ display: 'grid', gap: 8 }}>
                   {st.exams.map((e) => (
-                    <div key={e.id} className="list-item">
+                    <div key={e.id} className={'list-item' + (e.active ? ' exam-on' : '')}>
                       <div>
-                        <div style={{ fontWeight: 700 }}>{e.title}</div>
+                        <div style={{ fontWeight: 700 }}>
+                          {e.title}{' '}
+                          {e.active ? <span className="badge ok">مفتوح</span> : null}
+                        </div>
                         <div className="muted" style={{ fontSize: 12 }}>{(e.questions || []).length} سؤال — {(st.attempts || []).filter((a) => a.examId === e.id).length} نتيجة</div>
                       </div>
                       <div className="row-actions">
+                        <label className={'adm-switch' + (e.active ? ' on' : '')} title="لما تفعّله، شريط «ادخل الامتحان الآن» يظهر فوق الموقع">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(e.active)}
+                            disabled={busy}
+                            onChange={() => act('exam-toggle', { id: e.id, active: !e.active }, e.active ? 'اتقفل الامتحان، والشريط اتشال من الموقع.' : 'الامتحان مفتوح، والشريط ظهر على الموقع.')}
+                          />
+                          <span className="adm-switch-txt">امتحان</span>
+                        </label>
                         <button type="button" className="mini" onClick={() => setExForm({ id: e.id, title: e.title, courseId: e.courseId || '', questions: (e.questions || []).map((q) => ({ ...q, options: [...q.options, '', '', '', ''].slice(0, 4) })) })}>تعديل</button>
                         <button type="button" className="mini danger" onClick={() => { if (confirm('تحذف الامتحان ونتايجه؟')) act('exam-delete', { id: e.id }, 'اتحذف الامتحان.'); }}>حذف</button>
                       </div>
@@ -548,6 +560,30 @@ export default function AdminApp({ initialContent }) {
                   ))}
                 </div>
               ) : <div className="muted">مفيش امتحانات. اعمل أول امتحان من الفورم.</div>}
+            </div>
+
+            <div className="card">
+              <div className="adm-h">نتايج الطلبة ({(st.attempts || []).length})</div>
+              {(st.attempts || []).length ? (
+                <div className="table-wrap">
+                  <table className="adm-table">
+                    <thead><tr><th>الطالب</th><th>الامتحان</th><th>الدرجة</th><th>التاريخ</th></tr></thead>
+                    <tbody>
+                      {(st.attempts || []).map((a) => (
+                        <tr key={a.id}>
+                          <td data-label="الطالب">
+                            {a.studentName || '—'}
+                            {a.enteredName ? <span className="muted" style={{ fontSize: 11, display: 'block' }}>كتب: {a.enteredName}</span> : null}
+                          </td>
+                          <td data-label="الامتحان">{a.examTitle || '—'}</td>
+                          <td data-label="الدرجة"><b>{a.score}</b> / {a.total}</td>
+                          <td data-label="التاريخ" className="muted" style={{ fontSize: 12 }}>{a.at ? new Date(a.at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <div className="muted">لسه مفيش نتايج. لما طالب يمتحن، نتيجته هتظهر هنا.</div>}
             </div>
           </div>
         ) : null}

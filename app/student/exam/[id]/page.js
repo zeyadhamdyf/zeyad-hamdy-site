@@ -30,10 +30,12 @@ export default function ExamRunner({ params }) {
     try {
       let sess = '';
       try { sess = localStorage.getItem(KEY) || ''; } catch {}
+      let entered = '';
+      try { entered = localStorage.getItem('zh_exam_name') || ''; } catch {}
       const res = await fetch('/api/student/exam', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ session: sess, examId: id, answers: exam.questions.map((_, i) => answers[i] ?? -1) }),
+        body: JSON.stringify({ session: sess, examId: id, enteredName: entered, answers: exam.questions.map((_, i) => answers[i] ?? -1) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'مقدرناش نسلم الامتحان.');

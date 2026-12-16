@@ -1,5 +1,6 @@
 import { getContent } from '../../../lib/contentstore';
 import SiteHeader from '../../components/SiteHeader';
+import ExamBar from '../../components/ExamBar';
 import WaButton from '../../components/WaButton';
 import { waChat } from '../../../lib/wa';
 import { courseLd, faqLd, SITE_URL } from '../../../lib/seo';
@@ -36,7 +37,8 @@ export default async function CoursePage({ params }) {
   if (!c) {
     return (
       <>
-        <SiteHeader name={s.name} nameEn={s.nameEn} />
+        <ExamBar />
+      <SiteHeader name={s.name} nameEn={s.nameEn} />
         <div className="wrap" style={{ padding: '40px 0' }}>
           <div className="empty">الكورس مش موجود. <a href="/" style={{ fontWeight: 800 }}>ارجع للرئيسية</a></div>
         </div>
@@ -45,6 +47,7 @@ export default async function CoursePage({ params }) {
   }
   return (
     <>
+      <ExamBar />
       <SiteHeader name={s.name} nameEn={s.nameEn} />
       <div className="wrap" style={{ paddingBottom: 40 }}>
         <div className="page-top">
