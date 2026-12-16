@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { parseQuestions } from './parseQuestions';
 
 
 const KEY = 'zh_admin_pass';
@@ -34,6 +35,8 @@ export default function AdminApp({ initialContent }) {
   const [stForm, setStForm] = useState({ id: '', name: '', phone: '', password: '' });
   // exams
   const [exForm, setExForm] = useState({ id: '', title: '', courseId: '', questions: [{ q: '', options: ['', '', '', ''], correct: 0 }] });
+  // استيراد الأسئلة: لصق نص أو رفع PDF، وبعدها مراجعة إجبارية قبل الإضافة
+  const [imp, setImp] = useState({ open: false, text: '', rows: null, warnings: [], busy: false, pdfName: '' });
   // reviews
   const [editReview, setEditReview] = useState({ id: '', text: '', name: '' });
   // content
@@ -369,6 +372,132 @@ export default function AdminApp({ initialContent }) {
           <div className="adm-grid">
             <form className="card" onSubmit={(e) => { e.preventDefault(); act('exam-save', exForm, 'اتحفظ الامتحان ✓'); }}>
               <div className="adm-h">{exForm.id ? 'تعديل امتحان' : 'امتحان جديد'}</div>
+
+              <div className="adm-import">
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <b style={{ fontSize: 14 }}>استيراد أسئلة</b>
+                  <button type="button" className="mini" onClick={() => setImp({ ...imp, open: !imp.open, rows: null, warnings: [] })}>
+                    {imp.open ? 'إغلاق' : 'افتح الاستيراد'}
+                  </button>
+                </div>
+
+                {imp.open ? (
+                  <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
+                    <div className="muted" style={{ fontSize: 12, lineHeight: 1.8 }}>
+                      الصق الأسئلة من Word (الأضمن): كل سؤال في سطر، وبعده الاختيارات <b>أ)</b> <b>ب)</b> <b>ج)</b> <b>د)</b>، والإجابة الصح <b>الإجابة: ب</b>. أو ارفع ملف PDF وهنحاول نقراه — بس راجع كل سؤال قبل الإضافة.
+                    </div>
+                    <textarea
+                      className="input"
+                      style={{ minHeight: 130, fontFamily: 'inherit', lineHeight: 1.9 }}
+                      placeholder={'1) ما هو نوع البيانات الناتج من 3 / 2؟\nأ) int\nب) float\nج) str\nد) bool\nالإجابة: ب'}
+                      value={imp.text}
+                      onChange={(e) => setImp({ ...imp, text: e.target.value, rows: null, warnings: [] })}
+                    />
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="mini"
+                        onClick={() => {
+                          const r = parseQuestions(imp.text);
+                          setImp({ ...imp, rows: r.questions, warnings: r.warnings });
+                        }}
+                      >
+                        حلّل النص
+                      </button>
+                      <label className="mini" style={{ cursor: 'pointer', display: 'inline-block' }}>
+                        رفع PDF
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          style={{ display: 'none' }}
+                          onChange={async (e) => {
+                            const f = e.target.files && e.target.files[0];
+                            if (!f) return;
+                            setImp({ ...imp, busy: true, pdfName: f.name, rows: null, warnings: [] });
+                            try {
+                              const text = await extractPdfText(f);
+                              const r = parseQuestions(text);
+                              setImp({ ...imp, busy: false, pdfName: f.name, rows: r.questions, warnings: r.warnings });
+                            } catch (err) {
+                              setImp({ ...imp, busy: false, pdfName: f.name, rows: [], warnings: ['مقدرناش نقرا الـPDF (' + String(err && err.message ? err.message : err).slice(0, 80) + '). لو الملف صور/مسح ضوئي مفيش نص يتقرأ — استخدم اللصق.'] });
+                            }
+                          }}
+                        />
+                      </label>
+                      {imp.busy ? <span className="muted" style={{ fontSize: 12 }}>بقرا الملف…</span> : null}
+                      {imp.pdfName && !imp.busy ? <span className="muted" style={{ fontSize: 12 }}>{imp.pdfName}</span> : null}
+                    </div>
+
+                    {imp.warnings && imp.warnings.length ? (
+                      <div className="adm-alert warn" style={{ display: 'grid', gap: 4 }}>
+                        {imp.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
+                      </div>
+                    ) : null}
+
+                    {imp.rows && imp.rows.length ? (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        <div className="adm-h" style={{ fontSize: 14 }}>مراجعة قبل الإضافة ({imp.rows.length} سؤال)</div>
+                        {imp.rows.map((r, ri) => (
+                          <div key={ri} className="adm-q">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                              <b style={{ fontSize: 13 }}>سؤال {ri + 1}</b>
+                              <button
+                                type="button"
+                                className="mini danger"
+                                onClick={() => setImp({ ...imp, rows: imp.rows.filter((_, i) => i !== ri) })}
+                              >
+                                مسح
+                              </button>
+                            </div>
+                            <input
+                              className="input"
+                              style={{ marginTop: 6 }}
+                              value={r.q}
+                              onChange={(e) => { const rows = [...imp.rows]; rows[ri] = { ...r, q: e.target.value }; setImp({ ...imp, rows }); }}
+                            />
+                            {r.options.map((o, oi) => (
+                              <div key={oi} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                                <input
+                                  type="radio"
+                                  name={'imp' + ri}
+                                  checked={r.correct === oi}
+                                  onChange={() => { const rows = [...imp.rows]; rows[ri] = { ...r, correct: oi }; setImp({ ...imp, rows }); }}
+                                />
+                                <input
+                                  className="input"
+                                  value={o}
+                                  placeholder={'اختيار ' + (oi + 1)}
+                                  onChange={(e) => { const rows = [...imp.rows]; const opts = [...r.options]; opts[oi] = e.target.value; rows[ri] = { ...r, options: opts }; setImp({ ...imp, rows }); }}
+                                />
+                              </div>
+                            ))}
+                            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>علّم على الإجابة الصح.</div>
+                          </div>
+                        ))}
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-gold btn-sm"
+                            onClick={() => {
+                              const incoming = imp.rows
+                                .map((r) => ({ q: r.q.trim(), options: r.options.map((o) => (o || '').trim()), correct: Number(r.correct) || 0 }))
+                                .filter((r) => r.q && r.options.filter(Boolean).length >= 2);
+                              const existing = (exForm.questions || []).filter((q) => (q.q || '').trim() || (q.options || []).some((o) => (o || '').trim()));
+                              setExForm({ ...exForm, questions: [...existing, ...incoming] });
+                              setImp({ open: false, text: '', rows: null, warnings: [], busy: false, pdfName: '' });
+                              setMsg('اتضاف ' + incoming.length + ' سؤال للمراجعة في الامتحان. راجعهم وبعدين احفظ الامتحان.');
+                            }}
+                          >
+                            أضف {imp.rows.length} سؤال للامتحان
+                          </button>
+                          <button type="button" className="mini" onClick={() => setImp({ ...imp, rows: null, warnings: [] })}>إلغاء</button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
               <div className="field"><label>اسم الامتحان</label><input className="input" value={exForm.title} onChange={(e) => setExForm({ ...exForm, title: e.target.value })} placeholder="مثال: امتحان بايثون — الحصة ١" /></div>
               <div className="field">
                 <label>الكورس (اختياري)</label>
@@ -565,4 +694,32 @@ export default function AdminApp({ initialContent }) {
       </div>
     </div>
   );
+}
+
+async function extractPdfText(file) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  try {
+    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  } catch {}
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjs.getDocument({ data: buf, isEvalSupported: false, useSystemFonts: true }).promise;
+  let out = '';
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    let line = '';
+    let lastY = null;
+    for (const item of content.items) {
+      const y = item.transform ? Math.round(item.transform[5]) : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) {
+        out += line + '\n';
+        line = '';
+      }
+      line += item.str + ' ';
+      lastY = y;
+    }
+    out += line + '\n\n';
+  }
+  try { doc.destroy(); } catch {}
+  return out;
 }

@@ -195,3 +195,6 @@ html,body{overflow-x:hidden; max-width:100%}
   .adm-table td:last-child::before{content:''}
   .adm-table .row-actions{flex-wrap:wrap; gap:6px}
 }
+
+.adm-import{margin:12px 0 4px; border:1px dashed rgba(14,27,43,.18); border-radius:14px; padding:12px; background:#fbfcfe}
+.adm-import textarea.input{width:100%; box-sizing:border-box; resize:vertical}
