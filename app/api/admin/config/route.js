@@ -2,10 +2,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONTENT } from '../../../../lib/content';
 import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
-import { saveContent, putImage } from '../../../../lib/contentstore';
+import { saveContent, putImage, getContent } from '../../../../lib/contentstore';
 
 export const dynamic = 'force-dynamic';
 
+
+function stamp() {
+  return Date.now().toString(36);
+}
+
+function toList(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x || '').trim()).filter(Boolean);
+  return String(v || '')
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
 
 function parseDataUrl(dataUrl) {
   const m = /^data:image\/([a-z0-9+]+);base64,(.+)$/i.exec(String(dataUrl || ''));
@@ -19,7 +31,7 @@ async function putFile(relPath, dataUrl) {
   return putImage(base, dataUrl);
 }
 
-export async function POST(req) {
+async function handle(req) {
   const body = await req.json().catch(() => ({}));
   const ip = String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
   const wait = lockedFor(ip);
@@ -34,7 +46,9 @@ export async function POST(req) {
   if (body.check) return Response.json({ ok: true });
 
   const d = body.data || {};
-  const next = JSON.parse(JSON.stringify(CONTENT));
+  let base = CONTENT;
+  try { base = await getContent(); } catch {}
+  const next = JSON.parse(JSON.stringify(base));
   const st = next.settings;
   const ts = stamp();
 
@@ -99,4 +113,14 @@ export async function POST(req) {
   const saved = await saveContent(next);
   if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
   return Response.json({ ok: true });
+}
+
+// أي خطأ غير متوقع يرجع رسالة مفهومة بدل 500 فاضي
+export async function POST(req) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    const msg = String(e && e.message ? e.message : e).slice(0, 160);
+    return Response.json({ error: 'مش قادر أحفظ: ' + msg }, { status: 500 });
+  }
 }
