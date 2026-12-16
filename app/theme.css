@@ -229,3 +229,6 @@ html,body{overflow-x:hidden; max-width:100%}
 .adm-switch input:checked::after{transform:translateX(14px)}
 .adm-switch.on{background:#fbf5e6; border-color:rgba(193,153,63,.5); color:#8a6a1f}
 .list-item.exam-on{border-color:rgba(193,153,63,.55); background:#fffdf7}
+
+/* صورة زياد الشخصية في الهيدر */
+.brand-avatar{border-radius:50%; object-fit:cover; border:1px solid rgba(193,153,63,.55)}

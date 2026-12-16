@@ -68,7 +68,7 @@ export default function StudentHome() {
       <div className="wrap" style={{ paddingTop: 28, paddingBottom: 48, maxWidth: 480 }}>
         <div className="page-top">
           <a href="/" className="brand">
-            <img className="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
+            <img className="brand-logo brand-avatar" src="/icon-face.png" alt="" width="34" height="34" />
             <span>المهندس زياد حمدي<small>ZEYAD HAMDY</small></span>
           </a>
           <a href="/" className="mini">الموقع</a>
@@ -100,7 +100,7 @@ export default function StudentHome() {
     <div className="wrap" style={{ paddingTop: 20, paddingBottom: 48, maxWidth: 760 }}>
       <div className="page-top">
         <a href="/" className="brand">
-          <img className="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
+          <img className="brand-logo brand-avatar" src="/icon-face.png" alt="" width="34" height="34" />
           <span>المهندس زياد حمدي<small>ZEYAD HAMDY</small></span>
         </a>
         <button type="button" className="mini" onClick={logout}>خروج</button>

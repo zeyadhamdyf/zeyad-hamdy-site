@@ -15,7 +15,7 @@ export default function SiteHeader({ name, nameEn }) {
       <div className="wrap">
         <div className="head-in">
           <a href="/" className="brand">
-            <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
+            <img className="brand-logo brand-avatar" src="/icon-face.png" alt="" width="36" height="36" />
             <span className="brand-name">Eng/Zeyad Hamdy</span>
           </a>
           <nav className="nav">
