@@ -332,15 +332,15 @@ export default function AdminApp({ initialContent }) {
               <div className="adm-h">الطلاب ({(st.students || []).length})</div>
               {(st.students || []).length ? (
                 <div className="table-wrap">
-                  <table>
+                  <table className="adm-table">
                     <thead><tr><th>الاسم</th><th>الرقم</th><th>الحالة</th><th>نتايج</th><th></th></tr></thead>
                     <tbody>
                       {st.students.map((x) => (
                         <tr key={x.id}>
-                          <td>{x.name}</td>
-                          <td dir="ltr" style={{ fontSize: 13 }}>{x.phone}</td>
-                          <td><span className={'badge ' + (x.status === 'active' ? 'ok' : 'new')}>{x.status === 'active' ? 'فعّال' : 'دعوة'}</span></td>
-                          <td>{(st.attempts || []).filter((a) => a.studentId === x.id).length}</td>
+                          <td data-label="الاسم">{x.name}</td>
+                          <td data-label="الرقم" dir="ltr" style={{ fontSize: 13 }}>{x.phone}</td>
+                          <td data-label="الحالة"><span className={'badge ' + (x.status === 'active' ? 'ok' : 'new')}>{x.status === 'active' ? 'فعّال' : 'دعوة'}</span></td>
+                          <td data-label="نتايج">{(st.attempts || []).filter((a) => a.studentId === x.id).length}</td>
                           <td>
                             <div className="row-actions">
                               <button type="button" className="mini" onClick={() => setStForm({ id: x.id, name: x.name, phone: x.phone, password: '' })}>تعديل</button>

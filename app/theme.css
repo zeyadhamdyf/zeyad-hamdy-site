@@ -167,3 +167,31 @@ html,body{overflow-x:hidden; max-width:100%}
   .hero-content h1 span{font-size:.9em; display:block}
   .hero-content .lead{font-size:14.5px; line-height:1.75; text-wrap:balance; max-width:34ch; margin-inline:auto}
 }
+
+
+/* ===== داشبورد على الموبايل: مفيش overflow، التبويبات بتتسكرول، والجدول كروت ===== */
+@media (max-width:640px){
+  html,body{overflow-x:hidden; max-width:100%}
+  .adm{overflow-x:hidden}
+  .adm .wrap{width:100%; max-width:100%; padding-left:12px; padding-right:12px; box-sizing:border-box}
+  .adm-bar-in{height:auto; padding:10px 0; flex-wrap:wrap; gap:8px}
+  .adm-bar-in .row-actions{gap:6px}
+  .adm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm-tabs{margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px; padding-bottom:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+  .adm-tabs::-webkit-scrollbar{display:none}
+  .adm-tab{padding:8px 12px; font-size:13px}
+  .adm-storage-rows > div{flex-wrap:wrap}
+  .adm-grid{grid-template-columns:1fr !important}
+  .card{padding:12px}
+  .adm-q, .adm-review{padding:10px}
+  .table-wrap{overflow:visible}
+  .adm-table{width:100%; border-collapse:separate; border-spacing:0}
+  .adm-table thead{display:none}
+  .adm-table tbody, .adm-table tr{display:block; width:100%}
+  .adm-table tr{border:1px solid var(--line); border-radius:14px; padding:8px 12px; margin-bottom:10px; background:#fff}
+  .adm-table td{display:flex; align-items:center; justify-content:space-between; gap:10px; width:auto; padding:6px 0; border:0}
+  .adm-table td::before{content:attr(data-label); font-size:12px; color:var(--muted); font-weight:700}
+  .adm-table td:last-child{justify-content:flex-start; border-top:1px dashed rgba(14,27,43,.10); margin-top:6px; padding-top:8px}
+  .adm-table td:last-child::before{content:''}
+  .adm-table .row-actions{flex-wrap:wrap; gap:6px}
+}
