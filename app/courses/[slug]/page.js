@@ -24,7 +24,11 @@ export async function generateMetadata({ params }) {
       title: c.title + ' | ' + CONTENT.settings.name,
       description: c.subtitle,
       url: SITE_URL + '/courses/' + c.slug,
-      images: [{ url: c.image }],
+      images: [
+        /^https?:\/\//.test(String(c.image || '')) || /\.(jpe?g|png|webp)$/i.test(String(c.image || ''))
+          ? { url: c.image, alt: c.title }
+          : { url: SITE_URL + '/og.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: c.title },
+      ],
     },
   };
 }

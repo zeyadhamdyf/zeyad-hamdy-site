@@ -18,19 +18,32 @@ export const metadata = {
   keywords: ['كورس بايثون بالعربي', 'شرح سي بلس بلس', 'كورس جافاسكريبت', 'مواد كلية الحاسبات', 'زياد حمدي', 'دروس برمجة أونلاين'],
   alternates: { canonical: '/' },
   openGraph: {
-    type: 'profile',
+    type: 'website',
     locale: 'ar_EG',
     url: SITE_URL,
     siteName: s.name,
     title: 'المهندس زياد حمدي | كورسات برمجة ومواد جامعية',
     description: 'شرح بايثون وجافاسكريبت وسي بلس بلس ومواد الجامعة بالعربي، بمتابعة فردية.',
-    images: [{ url: s.heroPhoto, alt: s.name }],
+    images: [
+      {
+        url: SITE_URL + '/og.jpg',
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+        alt: 'المهندس زياد حمدي — كورسات برمجة ومواد جامعية بالعربي',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'المهندس زياد حمدي | كورسات برمجة بالعربي',
     description: 'شرح بايثون وجافاسكريبت وسي بلس بلس ومواد الجامعة بالعربي.',
-    images: [s.heroPhoto],
+    images: [SITE_URL + '/og.jpg'],
+  },
+  icons: {
+    icon: [{ url: '/icon.png', type: 'image/png', sizes: '512x512' }],
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: ['/icon.png'],
   },
   robots: { index: true, follow: true },
 };
