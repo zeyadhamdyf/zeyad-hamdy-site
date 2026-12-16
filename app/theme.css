@@ -297,3 +297,7 @@ html,body{overflow-x:hidden; max-width:100%}
 .theme-btn svg{width:18px; height:18px}
 [data-theme="dark"] .theme-btn{background:#121c2b; color:#e9eff8}
 @media (max-width:640px){ .theme-btn{width:34px; height:34px} }
+
+/* gold inline colors stay readable on dark */
+[data-theme="dark"] [style*="#8a6a1f"]{color:#e6c069 !important}
+[data-theme="dark"] [style*="#93a1b1"]{color:#8fa0b6 !important}
