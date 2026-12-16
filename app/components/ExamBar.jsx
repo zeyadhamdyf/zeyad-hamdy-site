@@ -8,11 +8,13 @@ export default async function ExamBar() {
     exam = (db.exams || []).find((e) => e.active) || null;
   } catch {}
   if (!exam) return null;
+  const title = String(exam.title || '').trim();
+  // لو الاسم أصلاً بيبدأ بـ«امتحان» مش بنكررها
+  const label = /^(امتحان|اختبار|exam)/i.test(title) ? title + ' الآن' : 'امتحان ' + title + ' الآن';
   return (
-    <a className="exam-bar" href="/exam" aria-label="ادخل الامتحان الآن">
+    <a className="exam-bar" href="/exam" aria-label={label}>
       <span className="exam-bar-dot" aria-hidden="true" />
-      <b>ادخل الامتحان الآن</b>
-      <span className="exam-bar-sub">{exam.title}</span>
+      <b>{label}</b>
       <span className="exam-bar-go" aria-hidden="true">←</span>
     </a>
   );
