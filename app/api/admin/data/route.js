@@ -1,0 +1,238 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { CONTENT } from '../../../../lib/content';
+import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
+import { readDb, writeDb, storageStats } from '../../../../lib/store';
+import { hashPassword } from '../../../../lib/session';
+
+export const dynamic = 'force-dynamic';
+
+const REPO = process.env.GITHUB_REPO || 'zeyadhamdyf/zeyad-hamdy-site';
+const BRANCH = process.env.GITHUB_BRANCH || 'main';
+
+function ghHeaders(token) {
+  return {
+    authorization: 'Bearer ' + token,
+    accept: 'application/vnd.github+json',
+    'content-type': 'application/json',
+    'user-agent': 'zeyad-site-admin',
+  };
+}
+
+function publicStudent(s) {
+  return {
+    id: s.id,
+    name: s.name,
+    phone: s.phone,
+    status: s.status || 'active',
+    inviteToken: s.inviteToken || '',
+    createdAt: s.createdAt,
+  };
+}
+
+async function deleteUnusedUploads() {
+  const used = new Set();
+  const s = CONTENT.settings || {};
+  for (const k of ['heroPhoto', 'aboutPhoto', 'teacherPhoto']) {
+    if (s[k]) used.add(String(s[k]).replace(/^\//, ''));
+  }
+  for (const c of CONTENT.courses || []) {
+    if (c.image) used.add(String(c.image).replace(/^\//, ''));
+  }
+  const dir = 'public/uploads';
+  const token = process.env.GITHUB_TOKEN;
+  let removed = 0;
+  let freed = 0;
+
+  if (!token) {
+    const abs = path.join(process.cwd(), dir);
+    let files = [];
+    try {
+      files = fs.readdirSync(abs);
+    } catch {
+      return { removed, freed };
+    }
+    for (const f of files) {
+      const rel = dir + '/' + f;
+      if (used.has(rel)) continue;
+      try {
+        freed += fs.statSync(path.join(abs, f)).size;
+        fs.unlinkSync(path.join(abs, f));
+        removed += 1;
+      } catch {}
+    }
+    return { removed, freed };
+  }
+
+  const api = 'https://api.github.com/repos/' + REPO + '/contents/' + dir;
+  const res = await fetch(api + '?ref=' + BRANCH, { headers: ghHeaders(token), cache: 'no-store' });
+  if (!res.ok) return { removed, freed };
+  const list = await res.json().catch(() => null);
+  if (!Array.isArray(list)) return { removed, freed };
+  for (const f of list) {
+    if (f.type !== 'file') continue;
+    if (used.has(f.path)) continue;
+    const del = await fetch(api + '/' + encodeURIComponent(f.name), {
+      method: 'DELETE',
+      headers: ghHeaders(token),
+      body: JSON.stringify({ message: 'مسح صورة مش مستخدمة', sha: f.sha, branch: BRANCH }),
+    });
+    if (del.ok) {
+      removed += 1;
+      freed += Number(f.size) || 0;
+    }
+  }
+  return { removed, freed };
+}
+
+export async function POST(req) {
+  const body = await req.json().catch(() => ({}));
+  const ip = String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+  const wait = lockedFor(ip);
+  if (wait) return Response.json({ error: 'محاولات كتير غلط. جرّب تاني بعد ' + wait + ' دقيقة.' }, { status: 429 });
+
+  const auth = await verifyPassword(body.user, body.passcode);
+  if (!auth.ok) {
+    noteFail(ip);
+    return Response.json({ error: auth.error }, { status: auth.status || 401 });
+  }
+  clearTries(ip);
+
+  const action = String(body.action || 'load');
+  const p = body.payload || {};
+  const db = await readDb();
+  db.students = db.students || [];
+  db.exams = db.exams || [];
+  db.attempts = db.attempts || [];
+  db.testimonials = db.testimonials || [];
+
+  if (action === 'load') {
+    const storage = await storageStats();
+    return Response.json({
+      ok: true,
+      students: db.students.map(publicStudent),
+      exams: db.exams,
+      testimonials: db.testimonials,
+      attempts: db.attempts.map((a) => ({ id: a.id, studentId: a.studentId, examId: a.examId, score: a.score, total: a.total, at: a.at })),
+      storage,
+    });
+  }
+
+  let message = 'تحديث بيانات الموقع';
+
+  if (action === 'student-save') {
+    const name = String(p.name || '').trim();
+    const phone = String(p.phone || '').replace(/[^\d]/g, '');
+    if (name.length < 2) return Response.json({ error: 'اكتب اسم الطالب.' }, { status: 400 });
+    if (phone.length < 8) return Response.json({ error: 'اكتب رقم تليفون صح.' }, { status: 400 });
+    const existing = db.students.find((s) => s.id === p.id) || db.students.find((s) => s.phone === phone);
+    if (existing) {
+      existing.name = name;
+      existing.phone = phone;
+      if (p.password) {
+        const h = hashPassword(String(p.password));
+        existing.salt = h.salt;
+        existing.hash = h.hash;
+        existing.status = 'active';
+        existing.inviteToken = '';
+      }
+      message = 'تعديل بيانات طالب';
+    } else {
+      const rec = {
+        id: 's' + Date.now().toString(36),
+        name,
+        phone,
+        createdAt: new Date().toISOString(),
+        status: 'invited',
+        inviteToken: crypto.randomBytes(9).toString('hex'),
+      };
+      if (p.password) {
+        const h = hashPassword(String(p.password));
+        rec.salt = h.salt;
+        rec.hash = h.hash;
+        rec.status = 'active';
+        rec.inviteToken = '';
+      }
+      db.students.push(rec);
+      message = 'إضافة طالب جديد';
+    }
+  } else if (action === 'student-invite') {
+    const s = db.students.find((x) => x.id === p.id);
+    if (!s) return Response.json({ error: 'الطالب مش موجود.' }, { status: 404 });
+    s.inviteToken = crypto.randomBytes(9).toString('hex');
+    s.status = 'invited';
+    message = 'لينك دعوة طالب';
+  } else if (action === 'student-delete') {
+    db.students = db.students.filter((x) => x.id !== p.id);
+    db.attempts = db.attempts.filter((a) => a.studentId !== p.id);
+    message = 'حذف طالب';
+  } else if (action === 'exam-save') {
+    const title = String(p.title || '').trim();
+    const questions = (p.questions || [])
+      .map((q) => ({
+        q: String(q.q || '').trim(),
+        options: (q.options || []).map((o) => String(o || '').trim()),
+        correct: Number(q.correct) || 0,
+      }))
+      .filter((q) => q.q && q.options.filter(Boolean).length >= 2);
+    if (!title) return Response.json({ error: 'اكتب اسم الامتحان.' }, { status: 400 });
+    if (!questions.length) return Response.json({ error: 'ضيف سؤال واحد على الأقل.' }, { status: 400 });
+    const existing = db.exams.find((e) => e.id === p.id);
+    if (existing) {
+      existing.title = title;
+      existing.courseId = p.courseId || '';
+      existing.questions = questions;
+    } else {
+      db.exams.push({ id: 'e' + Date.now().toString(36), title, courseId: p.courseId || '', questions, createdAt: new Date().toISOString() });
+    }
+    message = 'حفظ امتحان';
+  } else if (action === 'exam-delete') {
+    db.exams = db.exams.filter((x) => x.id !== p.id);
+    db.attempts = db.attempts.filter((a) => a.examId !== p.id);
+    message = 'حذف امتحان';
+  } else if (action === 'review-approve') {
+    const t = db.testimonials.find((x) => x.id === p.id);
+    if (!t) return Response.json({ error: 'الرأي مش موجود.' }, { status: 404 });
+    if (typeof p.text === 'string' && p.text.trim() && p.text.trim() !== t.text) {
+      t.originalText = t.originalText || t.text;
+      t.text = p.text.trim().slice(0, 600);
+      t.edited = true;
+    }
+    if (typeof p.name === 'string') t.name = p.name.trim().slice(0, 40);
+    t.status = 'approved';
+    t.approvedAt = new Date().toISOString();
+    message = 'نشر رأي طالب';
+  } else if (action === 'review-reject') {
+    const t = db.testimonials.find((x) => x.id === p.id);
+    if (t) t.status = 'rejected';
+    message = 'رفض رأي طالب';
+  } else if (action === 'review-delete') {
+    db.testimonials = db.testimonials.filter((x) => x.id !== p.id);
+    message = 'حذف رأي طالب';
+  } else if (action === 'clear-unused') {
+    const out = await deleteUnusedUploads();
+    return Response.json({ ok: true, cleared: out, storage: await storageStats() });
+  } else if (action === 'clear-attempts') {
+    const n = db.attempts.length;
+    db.attempts = [];
+    const saved = await writeDb(db, 'مسح نتايج الامتحانات');
+    if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
+    return Response.json({ ok: true, cleared: { attempts: n }, storage: await storageStats() });
+  } else {
+    return Response.json({ error: 'إجراء غير معروف.' }, { status: 400 });
+  }
+
+  const saved = await writeDb(db, message);
+  if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
+
+  const storage = await storageStats();
+  return Response.json({
+    ok: true,
+    students: db.students.map(publicStudent),
+    exams: db.exams,
+    testimonials: db.testimonials,
+    attempts: db.attempts.map((a) => ({ id: a.id, studentId: a.studentId, examId: a.examId, score: a.score, total: a.total, at: a.at })),
+    storage,
+  });
+}
