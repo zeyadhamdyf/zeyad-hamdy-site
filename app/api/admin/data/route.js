@@ -183,9 +183,38 @@ export async function POST(req) {
     else e.active = false;
     message = on ? 'فتح امتحان' : 'قفل امتحان';
   } else if (action === 'exam-delete') {
+    const gone = db.exams.find((x) => x.id === p.id);
+    if (!gone) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    const removedAttempts = db.attempts.filter((a) => a.examId === p.id).length;
     db.exams = db.exams.filter((x) => x.id !== p.id);
     db.attempts = db.attempts.filter((a) => a.examId !== p.id);
-    message = 'حذف امتحان';
+    const savedDel = await writeDb(db, 'حذف امتحان');
+    if (savedDel.error) return Response.json({ error: savedDel.error }, { status: 502 });
+    return Response.json({
+      ok: true,
+      deleted: { title: gone.title, questions: (gone.questions || []).length, attempts: removedAttempts },
+      students: db.students.map(publicStudent),
+      exams: db.exams,
+      testimonials: db.testimonials,
+      attempts: attemptsOut(),
+      storage: await storageStats(),
+    });
+  } else if (action === 'exam-clear-attempts') {
+    const ex = db.exams.find((x) => x.id === p.id);
+    if (!ex) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    const n = db.attempts.filter((a) => a.examId === p.id).length;
+    db.attempts = db.attempts.filter((a) => a.examId !== p.id);
+    const savedClear = await writeDb(db, 'مسح نتايج امتحان');
+    if (savedClear.error) return Response.json({ error: savedClear.error }, { status: 502 });
+    return Response.json({
+      ok: true,
+      cleared: n,
+      students: db.students.map(publicStudent),
+      exams: db.exams,
+      testimonials: db.testimonials,
+      attempts: attemptsOut(),
+      storage: await storageStats(),
+    });
   } else if (action === 'review-approve') {
     const t = db.testimonials.find((x) => x.id === p.id);
     if (!t) return Response.json({ error: 'الرأي مش موجود.' }, { status: 404 });

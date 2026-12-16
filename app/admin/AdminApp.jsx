@@ -553,8 +553,40 @@ export default function AdminApp({ initialContent }) {
                           />
                           <span className="adm-switch-txt">امتحان</span>
                         </label>
+                        <button
+                          type="button"
+                          className="mini"
+                          disabled={busy}
+                          onClick={() => {
+                            const n = (st.attempts || []).filter((a) => a.examId === e.id).length;
+                            if (!n) { setErr('مفيش نتايج للامتحان ده.'); return; }
+                            if (!confirm('هتمسح ' + n + ' نتيجة للامتحان «' + e.title + '» بس، والامتحان نفسه هيفضل.\nالمسح نهائي. متأكد؟')) return;
+                            const before = Number((st.storage || {}).repoBytes || 0);
+                            act('exam-clear-attempts', { id: e.id }).then((d) => {
+                              if (!d) return;
+                              const after = Number((d.storage || {}).repoBytes || 0);
+                              const freed = Math.round(Math.max(0, before - after) / 102.4) / 10;
+                              setMsg('اتمسحت ' + (d.cleared || 0) + ' نتيجة. المساحة قلت ' + freed + ' كيلوبايت.');
+                            });
+                          }}
+                        >امسح نتايجه</button>
                         <button type="button" className="mini" onClick={() => setExForm({ id: e.id, title: e.title, courseId: e.courseId || '', questions: (e.questions || []).map((q) => ({ ...q, options: [...q.options, '', '', '', ''].slice(0, 4) })) })}>تعديل</button>
-                        <button type="button" className="mini danger" onClick={() => { if (confirm('تحذف الامتحان ونتايجه؟')) act('exam-delete', { id: e.id }, 'اتحذف الامتحان.'); }}>حذف</button>
+                        <button
+                          type="button"
+                          className="mini danger"
+                          disabled={busy}
+                          onClick={() => {
+                            const before = Number((st.storage || {}).repoBytes || 0);
+                            const n = (st.attempts || []).filter((a) => a.examId === e.id).length;
+                            if (!confirm('هتحذف «' + e.title + '» وكل أسئلته و' + n + ' نتيجة مرتبطة بيه.\nالحذف نهائي ومش هترجع. متأكد؟')) return;
+                            act('exam-delete', { id: e.id }).then((d) => {
+                              if (!d) return;
+                              const after = Number((d.storage || {}).repoBytes || 0);
+                              const freed = Math.round(Math.max(0, before - after) / 102.4) / 10;
+                              setMsg('اتحذف «' + e.title + '» و' + ((d.deleted && d.deleted.attempts) || 0) + ' نتيجة. المساحة قلت ' + freed + ' كيلوبايت.');
+                            });
+                          }}
+                        >حذف</button>
                       </div>
                     </div>
                   ))}
