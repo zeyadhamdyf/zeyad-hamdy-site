@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from '../components/ThemeToggle';
 import { useEffect, useState } from 'react';
 import { parseQuestions } from './parseQuestions';
 
@@ -248,10 +249,11 @@ export default function AdminApp({ initialContent }) {
       <div className="adm-bar">
         <div className="wrap adm-bar-in">
           <a href="/" className="brand">
-            <img className="brand-logo brand-avatar" src="/icon-face.png" alt="" width="32" height="32" />
+            <img className="brand-logo" src="/logo.svg" alt="" width="32" height="32" />
             <span style={{ fontSize: 16 }}>لوحة التحكم<small>{s.name}</small></span>
           </a>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <ThemeToggle />
             <button type="button" className="mini" onClick={() => load()}>تحديث</button>
             <button type="button" className="mini" onClick={async () => { try { await call('logout', {}); } catch {} setOk(false); setData(null); setPass(''); }}>خروج</button>
           </div>
