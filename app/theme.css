@@ -145,3 +145,25 @@ html,body{overflow-x:hidden; max-width:100%}
 .adm-alert{margin-top:10px; border-radius:12px; padding:10px 12px; font-size:13px; font-weight:700; border:1px solid transparent}
 .adm-alert.warn{background:#fff8e6; border-color:rgba(217,165,33,.45); color:#8a6410}
 .adm-alert.danger{background:#fdecec; border-color:rgba(214,69,69,.45); color:#a52222}
+
+
+/* الهيدر: الاسم سطر واحد جنب اللوجو من غير تصادم */
+.brand-name{white-space:nowrap; font-size:17px; letter-spacing:.01em}
+@media (max-width:520px){
+  .brand-name{font-size:14.5px}
+  .brand-logo{width:32px; height:32px}
+  .head-cta .btn-sm{padding:8px 12px; font-size:13px}
+}
+
+/* الهيرو: الكونتنت يقعد تحت فمش يغطي الوش، والسطر التاني ينزل مظبوط */
+.hero-card{display:flex; align-items:flex-end}
+.hero-content{padding-bottom:26px}
+.hero-content .kicker{margin-bottom:4px}
+.hero-content h1{text-wrap:balance; overflow-wrap:normal}
+.hero-content .lead{color:#f0f7ff; text-shadow:0 1px 14px rgba(0,0,0,.72); font-weight:500}
+@media (max-width:430px){
+  .hero-content{padding:18px 18px 24px}
+  .hero-content h1{font-size:26px; line-height:1.25}
+  .hero-content h1 span{font-size:.9em; display:block}
+  .hero-content .lead{font-size:15.5px; line-height:1.65}
+}

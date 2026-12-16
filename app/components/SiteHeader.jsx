@@ -16,10 +16,7 @@ export default function SiteHeader({ name, nameEn }) {
         <div className="head-in">
           <a href="/" className="brand">
             <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
-            <span>
-              {name}
-              <small>{nameEn}</small>
-            </span>
+            <span className="brand-name">Eng/Zeyad Hamdy</span>
           </a>
           <nav className="nav">
             {links.map(([href, label]) => (
