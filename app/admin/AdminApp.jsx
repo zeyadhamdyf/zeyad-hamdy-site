@@ -576,7 +576,7 @@ export default function AdminApp({ initialContent }) {
                             {a.enteredName ? <span className="muted" style={{ fontSize: 11, display: 'block' }}>كتب: {a.enteredName}</span> : null}
                           </td>
                           <td data-label="الامتحان">{a.examTitle || '—'}</td>
-                          <td data-label="الدرجة"><b>{a.score}</b> / {a.total}</td>
+                          <td data-label="الدرجة"><span dir="ltr" style={{ display: 'inline-block', fontWeight: 700 }}>{a.score} / {a.total}</span></td>
                           <td data-label="التاريخ" className="muted" style={{ fontSize: 12 }}>{a.at ? new Date(a.at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</td>
                         </tr>
                       ))}
@@ -722,6 +722,7 @@ export default function AdminApp({ initialContent }) {
             <div className="field" style={{ marginBottom: 0 }}><label>الباسورد الجديد</label><input className="input" type="password" dir="ltr" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} placeholder="٨ حروف أو أكتر" /></div>
             <div className="field" style={{ marginBottom: 0 }}><label>تأكيد الباسورد</label><input className="input" type="password" dir="ltr" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} placeholder="نفس الباسورد" /></div>
             <button type="button" className="btn btn-gold" disabled={busy} onClick={changePassword}>حفظ الباسورد</button>
+            <div className="muted" style={{ fontSize: 12, marginTop: 10, lineHeight: 1.7 }}>لو غيّرت الباسورد من هنا ونسيته بعدين، باسورد الاسترجاع (اللي محفوظ عند مساعدك في الـvault) لسه شغال ويفتحلك الداشبورد. سجّل الجديد في مكان آمن.</div>
             <div className="muted" style={{ fontSize: 12, marginTop: 8, lineHeight: 1.8 }}>
               كل اللي فوق بيتحفظ في الموقع نفسه (مستودع المشروع). أول ما نوصّل قاعدة بيانات حقيقية، حسابات الطلاب والامتحانات والنتايج هتتنقل عليها، والداشبورد مش هيتغير.
             </div>
