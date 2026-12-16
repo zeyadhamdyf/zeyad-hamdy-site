@@ -6,18 +6,6 @@ import { saveContent, putImage } from '../../../../lib/contentstore';
 
 export const dynamic = 'force-dynamic';
 
-const REPO = process.env.GITHUB_REPO || 'zeyadhamdyf/zeyad-hamdy-site';
-const CONTENT_PATH = 'lib/content.js';
-const BRANCH = process.env.GITHUB_BRANCH || 'main';
-
-function ghHeaders(token) {
-  return {
-    authorization: 'Bearer ' + token,
-    accept: 'application/vnd.github+json',
-    'content-type': 'application/json',
-    'user-agent': 'zeyad-site-admin',
-  };
-}
 
 function parseDataUrl(dataUrl) {
   const m = /^data:image\/([a-z0-9+]+);base64,(.+)$/i.exec(String(dataUrl || ''));
@@ -29,40 +17,6 @@ function parseDataUrl(dataUrl) {
 async function putFile(relPath, dataUrl) {
   const base = String(relPath).split('/').pop().replace(/\.(jpg|jpeg|png|webp|gif)$/i, '');
   return putImage(base, dataUrl);
-}
-
-async function putContent(src, message) {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) {
-    fs.writeFileSync(path.join(process.cwd(), CONTENT_PATH), src, 'utf8');
-    return { ok: true };
-  }
-  const api = 'https://api.github.com/repos/' + REPO + '/contents/' + CONTENT_PATH;
-  const cur = await fetch(api + '?ref=' + BRANCH, { headers: ghHeaders(token), cache: 'no-store' });
-  if (!cur.ok) return { error: 'مقدرناش نقرا ملف المحتوى من GitHub (' + cur.status + ').' };
-  const info = await cur.json();
-  const put = await fetch(api, {
-    method: 'PUT',
-    headers: ghHeaders(token),
-    body: JSON.stringify({ message, content: Buffer.from(src, 'utf8').toString('base64'), sha: info.sha, branch: BRANCH }),
-  });
-  if (!put.ok) {
-    const t = await put.text().catch(() => '');
-    return { error: 'GitHub رفض الحفظ (' + put.status + '): ' + String(t).slice(0, 120) };
-  }
-  return { ok: true };
-}
-
-function stamp() {
-  return new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
-}
-
-function toList(v) {
-  if (Array.isArray(v)) return v.map((x) => String(x || '').trim()).filter(Boolean);
-  return String(v || '')
-    .split('\n')
-    .map((x) => x.trim())
-    .filter(Boolean);
 }
 
 export async function POST(req) {

@@ -285,14 +285,14 @@ export default function AdminApp({ initialContent }) {
                   </div>
                 ) : null}
                 <div className="adm-storage-rows">
-                  <div><span className="muted">{storage.driver === 'github' ? 'حجم المستودع كله (كود + صور)' : 'حجم ملفات المشروع (كود + صور)'}</span><b dir="ltr">{mb(storage.repoBytes)}</b></div>
+                  <div><span className="muted">{storage.driver === 'vercel-blob' || storage.driver === 'blobs' ? 'المساحة المستخدمة على التخزين السحابي' : 'حجم ملفات المشروع (كود + صور)'}</span><b dir="ltr">{mb(storage.repoBytes)}</b></div>
                   <div><span className="muted">صور مرفوعة من الداشبورد ({storage.uploadsCount || 0} صورة)</span><b dir="ltr">{mb(storage.uploadsBytes)}</b></div>
                   <div><span className="muted">بيانات الطلاب والامتحانات والآراء</span><b dir="ltr">{mb(storage.dataBytes)}</b></div>
                 </div>
                 <div className="muted" style={{ fontSize: 12, marginTop: 8, lineHeight: 1.7 }}>
-                  {storage.driver === 'github'
-                    ? 'الرقم بيتقري من مستودع الموقع نفسه على GitHub. الحد الناعم 1 GB.'
-                    : 'قياس لملفات المشروع محليًا (مفيش مستودع لسه). على الاستضافة الرقم هيبقى من المستودع أو قاعدة البيانات.'} فوق 80% الشريط أصفر، وفوق 90% أحمر.
+                  {storage.driver === 'vercel-blob' || storage.driver === 'blobs'
+                    ? 'التخزين على Vercel Blob. الحد 1 GB، والأرقام فوق هي المستخدم والمتاح فعليًا دلوقتي.'
+                    : 'قياس محلي للتشغيل على جهازك.'} فوق 80% الشريط أصفر، وفوق 90% أحمر.
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                   <button type="button" className="mini" disabled={busy} onClick={() => act('clear-unused', {}, 'اتمسحت الصور اللي مش مستخدمة.')}>امسح الصور غير المستخدمة</button>
