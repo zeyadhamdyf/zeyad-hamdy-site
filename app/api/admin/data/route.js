@@ -2,11 +2,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getContent, blobs, blobsOn } from '../../../../lib/contentstore';
-import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
+import { adminGate, jsonWithCookie, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
 import { readDb, writeDb, storageStats } from '../../../../lib/store';
 import { hashPassword } from '../../../../lib/session';
 
 export const dynamic = 'force-dynamic';
+
+const send = (obj, init) => jsonWithCookie(obj, init);
 
 const REPO = process.env.GITHUB_REPO || 'zeyadhamdyf/zeyad-hamdy-site';
 const BRANCH = process.env.GITHUB_BRANCH || 'main';
@@ -64,10 +66,14 @@ export async function POST(req) {
   const wait = lockedFor(ip);
   if (wait) return Response.json({ error: 'محاولات كتير غلط. جرّب تاني بعد ' + wait + ' دقيقة.' }, { status: 429 });
 
-  const auth = await verifyPassword(body.user, body.passcode);
-  if (!auth.ok) {
+  const action0 = String(body.action || 'load');
+  if (action0 === 'logout') return jsonWithCookie({ ok: true }, {}, true);
+
+  const gate = await adminGate(req, body);
+  if (!gate.ok) {
+    if (gate.needsLogin) return Response.json({ error: gate.error }, { status: 401 });
     noteFail(ip);
-    return Response.json({ error: auth.error }, { status: auth.status || 401 });
+    return Response.json({ error: gate.error }, { status: gate.status || 401 });
   }
   clearTries(ip);
 
@@ -96,7 +102,7 @@ export async function POST(req) {
 
   if (action === 'load') {
     const storage = await storageStats();
-    return Response.json({
+    return send({
       ok: true,
       students: db.students.map(publicStudent),
       exams: db.exams,
@@ -111,8 +117,8 @@ export async function POST(req) {
   if (action === 'student-save') {
     const name = String(p.name || '').trim();
     const phone = String(p.phone || '').replace(/[^\d]/g, '');
-    if (name.length < 2) return Response.json({ error: 'اكتب اسم الطالب.' }, { status: 400 });
-    if (phone.length < 8) return Response.json({ error: 'اكتب رقم تليفون صح.' }, { status: 400 });
+    if (name.length < 2) return send({ error: 'اكتب اسم الطالب.' }, { status: 400 });
+    if (phone.length < 8) return send({ error: 'اكتب رقم تليفون صح.' }, { status: 400 });
     const existing = db.students.find((s) => s.id === p.id) || db.students.find((s) => s.phone === phone);
     if (existing) {
       existing.name = name;
@@ -146,7 +152,7 @@ export async function POST(req) {
     }
   } else if (action === 'student-invite') {
     const s = db.students.find((x) => x.id === p.id);
-    if (!s) return Response.json({ error: 'الطالب مش موجود.' }, { status: 404 });
+    if (!s) return send({ error: 'الطالب مش موجود.' }, { status: 404 });
     s.inviteToken = crypto.randomBytes(9).toString('hex');
     s.status = 'invited';
     message = 'لينك دعوة طالب';
@@ -163,8 +169,8 @@ export async function POST(req) {
         correct: Number(q.correct) || 0,
       }))
       .filter((q) => q.q && q.options.filter(Boolean).length >= 2);
-    if (!title) return Response.json({ error: 'اكتب اسم الامتحان.' }, { status: 400 });
-    if (!questions.length) return Response.json({ error: 'ضيف سؤال واحد على الأقل.' }, { status: 400 });
+    if (!title) return send({ error: 'اكتب اسم الامتحان.' }, { status: 400 });
+    if (!questions.length) return send({ error: 'ضيف سؤال واحد على الأقل.' }, { status: 400 });
     const existing = db.exams.find((e) => e.id === p.id);
     if (existing) {
       existing.title = title;
@@ -176,7 +182,7 @@ export async function POST(req) {
     message = 'حفظ امتحان';
   } else if (action === 'exam-toggle') {
     const e = db.exams.find((x) => x.id === p.id);
-    if (!e) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    if (!e) return send({ error: 'الامتحان مش موجود.' }, { status: 404 });
     const on = Boolean(p.active);
     // امتحان واحد بس مفتوح في نفس الوقت، عشان الشريط يبقى واضح للطالب
     if (on) for (const other of db.exams) other.active = other.id === e.id;
@@ -184,13 +190,13 @@ export async function POST(req) {
     message = on ? 'فتح امتحان' : 'قفل امتحان';
   } else if (action === 'exam-delete') {
     const gone = db.exams.find((x) => x.id === p.id);
-    if (!gone) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    if (!gone) return send({ error: 'الامتحان مش موجود.' }, { status: 404 });
     const removedAttempts = db.attempts.filter((a) => a.examId === p.id).length;
     db.exams = db.exams.filter((x) => x.id !== p.id);
     db.attempts = db.attempts.filter((a) => a.examId !== p.id);
     const savedDel = await writeDb(db, 'حذف امتحان');
-    if (savedDel.error) return Response.json({ error: savedDel.error }, { status: 502 });
-    return Response.json({
+    if (savedDel.error) return send({ error: savedDel.error }, { status: 502 });
+    return send({
       ok: true,
       deleted: { title: gone.title, questions: (gone.questions || []).length, attempts: removedAttempts },
       students: db.students.map(publicStudent),
@@ -201,12 +207,12 @@ export async function POST(req) {
     });
   } else if (action === 'exam-clear-attempts') {
     const ex = db.exams.find((x) => x.id === p.id);
-    if (!ex) return Response.json({ error: 'الامتحان مش موجود.' }, { status: 404 });
+    if (!ex) return send({ error: 'الامتحان مش موجود.' }, { status: 404 });
     const n = db.attempts.filter((a) => a.examId === p.id).length;
     db.attempts = db.attempts.filter((a) => a.examId !== p.id);
     const savedClear = await writeDb(db, 'مسح نتايج امتحان');
-    if (savedClear.error) return Response.json({ error: savedClear.error }, { status: 502 });
-    return Response.json({
+    if (savedClear.error) return send({ error: savedClear.error }, { status: 502 });
+    return send({
       ok: true,
       cleared: n,
       students: db.students.map(publicStudent),
@@ -217,7 +223,7 @@ export async function POST(req) {
     });
   } else if (action === 'review-approve') {
     const t = db.testimonials.find((x) => x.id === p.id);
-    if (!t) return Response.json({ error: 'الرأي مش موجود.' }, { status: 404 });
+    if (!t) return send({ error: 'الرأي مش موجود.' }, { status: 404 });
     if (typeof p.text === 'string' && p.text.trim() && p.text.trim() !== t.text) {
       t.originalText = t.originalText || t.text;
       t.text = p.text.trim().slice(0, 600);
@@ -236,22 +242,22 @@ export async function POST(req) {
     message = 'حذف رأي طالب';
   } else if (action === 'clear-unused') {
     const out = await deleteUnusedUploads();
-    return Response.json({ ok: true, cleared: out, storage: await storageStats() });
+    return send({ ok: true, cleared: out, storage: await storageStats() });
   } else if (action === 'clear-attempts') {
     const n = db.attempts.length;
     db.attempts = [];
     const saved = await writeDb(db, 'مسح نتايج الامتحانات');
-    if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
-    return Response.json({ ok: true, cleared: { attempts: n }, storage: await storageStats() });
+    if (saved.error) return send({ error: saved.error }, { status: 502 });
+    return send({ ok: true, cleared: { attempts: n }, storage: await storageStats() });
   } else {
-    return Response.json({ error: 'إجراء غير معروف.' }, { status: 400 });
+    return send({ error: 'إجراء غير معروف.' }, { status: 400 });
   }
 
   const saved = await writeDb(db, message);
-  if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
+  if (saved.error) return send({ error: saved.error }, { status: 502 });
 
   const storage = await storageStats();
-  return Response.json({
+  return send({
     ok: true,
     students: db.students.map(publicStudent),
     exams: db.exams,

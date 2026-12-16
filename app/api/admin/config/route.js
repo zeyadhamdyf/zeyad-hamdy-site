@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONTENT } from '../../../../lib/content';
-import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
+import { adminGate, jsonWithCookie, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
 import { saveContent, putImage, getContent } from '../../../../lib/contentstore';
 
 export const dynamic = 'force-dynamic';
@@ -37,13 +37,14 @@ async function handle(req) {
   const wait = lockedFor(ip);
   if (wait) return Response.json({ error: 'محاولات كتير غلط. جرّب تاني بعد ' + wait + ' دقيقة.' }, { status: 429 });
 
-  const auth = await verifyPassword(body.user, body.passcode);
-  if (!auth.ok) {
+  const gate = await adminGate(req, body);
+  if (!gate.ok) {
+    if (gate.needsLogin) return Response.json({ error: gate.error }, { status: 401 });
     noteFail(ip);
-    return Response.json({ error: auth.error }, { status: auth.status || 401 });
+    return Response.json({ error: gate.error }, { status: gate.status || 401 });
   }
   clearTries(ip);
-  if (body.check) return Response.json({ ok: true });
+  if (body.check) return jsonWithCookie({ ok: true });
 
   const d = body.data || {};
   let base = CONTENT;
@@ -112,7 +113,7 @@ async function handle(req) {
 
   const saved = await saveContent(next);
   if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
-  return Response.json({ ok: true });
+  return jsonWithCookie({ ok: true });
 }
 
 // أي خطأ غير متوقع يرجع رسالة مفهومة بدل 500 فاضي

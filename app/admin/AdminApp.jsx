@@ -71,14 +71,19 @@ export default function AdminApp({ initialContent }) {
   const [pw, setPw] = useState({ next: '', again: '' });
   const [showPw, setShowPw] = useState(false);
 
+  // الجلسة بقت في كوكي على السيرفر، فمش محتاجين نخزن الباسورد في المتصفح.
+  // أول ما الصفحة تفتح بنجرب ندخل بالكوكي، ولو مفيش جلسة بيظهر فورم الدخول.
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(KEY);
-      if (saved) {
-        const c = JSON.parse(saved);
-        if (c && c.user && c.pass) { setUser(c.user); setPass(c.pass); setOk(true); load(c.user, c.pass); }
-      }
-    } catch {}
+    let alive = true;
+    (async () => {
+      try {
+        const d = await call('load', {});
+        if (!alive) return;
+        setData(d);
+        setOk(true);
+      } catch {}
+    })();
+    return () => { alive = false; };
   }, []);
 
   async function call(action, payload, creds) {
@@ -112,7 +117,6 @@ export default function AdminApp({ initialContent }) {
     setBusy(true);
     try {
       const d = await call('load', {});
-      try { sessionStorage.setItem(KEY, JSON.stringify({ user, pass })); } catch {}
       setData(d);
       setOk(true);
     } catch (x) {
@@ -249,7 +253,7 @@ export default function AdminApp({ initialContent }) {
           </a>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button type="button" className="mini" onClick={() => load()}>تحديث</button>
-            <button type="button" className="mini" onClick={() => { try { sessionStorage.removeItem(KEY); } catch {} setOk(false); setData(null); }}>خروج</button>
+            <button type="button" className="mini" onClick={async () => { try { await call('logout', {}); } catch {} setOk(false); setData(null); setPass(''); }}>خروج</button>
           </div>
         </div>
       </div>

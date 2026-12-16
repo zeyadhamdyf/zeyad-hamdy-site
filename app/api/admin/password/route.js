@@ -1,4 +1,4 @@
-import { verifyPassword, writeAuth, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
+import { adminGate, jsonWithCookie, writeAuth, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,10 +10,11 @@ export async function POST(req) {
     return Response.json({ error: 'محاولات كتير غلط. جرّب تاني بعد ' + wait + ' دقيقة.' }, { status: 429 });
   }
 
-  const auth = await verifyPassword(body.user, body.passcode);
-  if (!auth.ok) {
+  const gate = await adminGate(req, body);
+  if (!gate.ok) {
+    if (gate.needsLogin) return Response.json({ error: gate.error }, { status: 401 });
     noteFail(ip);
-    return Response.json({ error: auth.error }, { status: auth.status || 401 });
+    return Response.json({ error: gate.error }, { status: gate.status || 401 });
   }
 
   const next = String(body.newPassword || '');
@@ -25,5 +26,5 @@ export async function POST(req) {
   if (w.error) return Response.json({ error: w.error }, { status: 502 });
 
   clearTries(ip);
-  return Response.json({ ok: true });
+  return jsonWithCookie({ ok: true });
 }
