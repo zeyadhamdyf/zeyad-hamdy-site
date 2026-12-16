@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONTENT } from '../../../../lib/content';
 import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
+import { saveContent, putImage } from '../../../../lib/contentstore';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,31 +26,9 @@ function parseDataUrl(dataUrl) {
   return { ext, base64: m[2] };
 }
 
-async function putFile(relPath, dataUrl, message) {
-  const parsed = parseDataUrl(dataUrl);
-  if (!parsed) return { error: 'صيغة الصورة مش مفهومة.' };
-
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) {
-    const abs = path.join(process.cwd(), relPath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, Buffer.from(parsed.base64, 'base64'));
-    return { ok: true };
-  }
-
-  const api = 'https://api.github.com/repos/' + REPO + '/contents/' + relPath;
-  const body = { message, content: parsed.base64, branch: BRANCH };
-  const cur = await fetch(api + '?ref=' + BRANCH, { headers: ghHeaders(token), cache: 'no-store' });
-  if (cur.ok) {
-    const info = await cur.json();
-    body.sha = info.sha;
-  }
-  const put = await fetch(api, { method: 'PUT', headers: ghHeaders(token), body: JSON.stringify(body) });
-  if (!put.ok) {
-    const t = await put.text().catch(() => '');
-    return { error: 'الصورة مرفوضة من GitHub (' + put.status + '): ' + String(t).slice(0, 100) };
-  }
-  return { ok: true };
+async function putFile(relPath, dataUrl) {
+  const base = String(relPath).split('/').pop().replace(/\.(jpg|jpeg|png|webp|gif)$/i, '');
+  return putImage(base, dataUrl);
 }
 
 async function putContent(src, message) {
@@ -120,12 +99,12 @@ export async function POST(req) {
   if (d.heroPhoto) {
     const up = await putFile('public/uploads/hero-' + ts + '.jpg', d.heroPhoto, 'صورة الهيرو');
     if (up.error) return Response.json({ error: up.error }, { status: 502 });
-    st.heroPhoto = '/uploads/hero-' + ts + '.jpg';
+    st.heroPhoto = up.url;
   }
   if (d.aboutPhoto) {
     const up = await putFile('public/uploads/about-' + ts + '.jpg', d.aboutPhoto, 'صورة قسم عني');
     if (up.error) return Response.json({ error: up.error }, { status: 502 });
-    st.aboutPhoto = '/uploads/about-' + ts + '.jpg';
+    st.aboutPhoto = up.url;
   }
 
   // courses: the dashboard sends the full list, so new courses can be created
@@ -156,19 +135,14 @@ export async function POST(req) {
       if (c.file) {
         const up = await putFile('public/uploads/course-' + item.id + '-' + ts + '.jpg', c.file, 'غلاف كورس ' + item.title);
         if (up.error) return Response.json({ error: up.error }, { status: 502 });
-        item.image = '/uploads/course-' + item.id + '-' + ts + '.jpg';
+        item.image = up.url;
       }
       out.push(item);
     }
     next.courses = out;
   }
 
-  const src =
-    '// كل حاجة الموقع بيعرضها موجودة هنا. الداشبورد بيعدّل الأسعار والصور والكورسات في الملف ده وبيعمل commit لوحده.\nexport const CONTENT = ' +
-    JSON.stringify(next, null, 2) +
-    ';\n';
-
-  const saved = await putContent(src, 'تحديث المحتوى من لوحة التحكم');
+  const saved = await saveContent(next);
   if (saved.error) return Response.json({ error: saved.error }, { status: 502 });
   return Response.json({ ok: true });
 }

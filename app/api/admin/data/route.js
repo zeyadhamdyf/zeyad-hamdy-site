@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CONTENT } from '../../../../lib/content';
+import { getContent, blobs, blobsOn } from '../../../../lib/contentstore';
 import { verifyPassword, lockedFor, noteFail, clearTries } from '../../../../lib/adminauth';
 import { readDb, writeDb, storageStats } from '../../../../lib/store';
 import { hashPassword } from '../../../../lib/session';
@@ -32,57 +32,29 @@ function publicStudent(s) {
 }
 
 async function deleteUnusedUploads() {
+  const C = await getContent();
   const used = new Set();
-  const s = CONTENT.settings || {};
+  const st = C.settings || {};
   for (const k of ['heroPhoto', 'aboutPhoto', 'teacherPhoto']) {
-    if (s[k]) used.add(String(s[k]).replace(/^\//, ''));
+    if (st[k]) used.add(String(st[k]).split('/').pop());
   }
-  for (const c of CONTENT.courses || []) {
-    if (c.image) used.add(String(c.image).replace(/^\//, ''));
+  for (const c of C.courses || []) {
+    if (c.image) used.add(String(c.image).split('/').pop());
   }
-  const dir = 'public/uploads';
-  const token = process.env.GITHUB_TOKEN;
+  if (!blobsOn()) return { removed: 0, freed: 0 };
   let removed = 0;
   let freed = 0;
-
-  if (!token) {
-    const abs = path.join(process.cwd(), dir);
-    let files = [];
-    try {
-      files = fs.readdirSync(abs);
-    } catch {
-      return { removed, freed };
-    }
-    for (const f of files) {
-      const rel = dir + '/' + f;
-      if (used.has(rel)) continue;
-      try {
-        freed += fs.statSync(path.join(abs, f)).size;
-        fs.unlinkSync(path.join(abs, f));
+  try {
+    const { blobs: list } = await blobs().list({ prefix: 'uploads/' });
+    for (const b of list) {
+      const name = String(b.key).replace('uploads/', '');
+      if (!used.has(name)) {
+        await blobs().delete(b.key);
         removed += 1;
-      } catch {}
+        freed += Number(b.size) || 0;
+      }
     }
-    return { removed, freed };
-  }
-
-  const api = 'https://api.github.com/repos/' + REPO + '/contents/' + dir;
-  const res = await fetch(api + '?ref=' + BRANCH, { headers: ghHeaders(token), cache: 'no-store' });
-  if (!res.ok) return { removed, freed };
-  const list = await res.json().catch(() => null);
-  if (!Array.isArray(list)) return { removed, freed };
-  for (const f of list) {
-    if (f.type !== 'file') continue;
-    if (used.has(f.path)) continue;
-    const del = await fetch(api + '/' + encodeURIComponent(f.name), {
-      method: 'DELETE',
-      headers: ghHeaders(token),
-      body: JSON.stringify({ message: 'مسح صورة مش مستخدمة', sha: f.sha, branch: BRANCH }),
-    });
-    if (del.ok) {
-      removed += 1;
-      freed += Number(f.size) || 0;
-    }
-  }
+  } catch {}
   return { removed, freed };
 }
 

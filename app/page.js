@@ -1,4 +1,4 @@
-import { CONTENT } from '../lib/content';
+import { getContent } from '../lib/contentstore';
 import SiteHeader from './components/SiteHeader';
 import FloatingLinks from './components/FloatingLinks';
 import WaButton from './components/WaButton';
@@ -7,7 +7,7 @@ import { personLd, faqLd } from '../lib/seo';
 import Testimonials from './components/Testimonials';
 import { readDb } from '../lib/store';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const WHY_ICONS = [
   'M4 6h16M4 12h10M4 18h7M18 16l3 3-3 3',
@@ -43,6 +43,7 @@ function Price({ c }) {
 }
 
 export default async function Home() {
+  const CONTENT = await getContent();
   const s = CONTENT.settings;
   const courses = CONTENT.courses || [];
   let approved = [];

@@ -1,16 +1,17 @@
-import { CONTENT } from '../../../lib/content';
+import { getContent } from '../../../lib/contentstore';
 import SiteHeader from '../../components/SiteHeader';
 import WaButton from '../../components/WaButton';
 import { waChat } from '../../../lib/wa';
 import { courseLd, faqLd, SITE_URL } from '../../../lib/seo';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
-export function generateStaticParams() {
-  return (CONTENT.courses || []).map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  return [];
 }
 
 export async function generateMetadata({ params }) {
+  const CONTENT = await getContent();
   const { slug } = await params;
   const c = (CONTENT.courses || []).find((x) => x.slug === slug);
   if (!c) return { title: 'الكورس مش موجود' };
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function CoursePage({ params }) {
+  const CONTENT = await getContent();
   const { slug } = await params;
   const s = CONTENT.settings;
   const c = (CONTENT.courses || []).find((x) => x.slug === slug);

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CONTENT } from '../../lib/content';
+
 
 const KEY = 'zh_admin_pass';
 
@@ -18,8 +18,9 @@ const TABS = [
   ['settings', 'الإعدادات'],
 ];
 
-export default function AdminApp() {
-  const s = CONTENT.settings;
+export default function AdminApp({ initialContent }) {
+  const C = initialContent || { settings: {}, courses: [] };
+  const s = C.settings || {};
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [ok, setOk] = useState(false);
@@ -45,7 +46,7 @@ export default function AdminApp() {
     heroPhoto: '',
     aboutPhoto: '',
     links: Array.isArray(s.links) ? s.links.map((l) => ({ label: l.label, url: l.url })) : [],
-    courses: (CONTENT.courses || []).map((c) => ({
+    courses: (C.courses || []).map((c) => ({
       id: c.id,
       slug: c.slug,
       title: c.title,
@@ -373,7 +374,7 @@ export default function AdminApp() {
                 <label>الكورس (اختياري)</label>
                 <select className="input" value={exForm.courseId} onChange={(e) => setExForm({ ...exForm, courseId: e.target.value })}>
                   <option value="">بدون كورس</option>
-                  {(CONTENT.courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                  {(C.courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                 </select>
               </div>
               {exForm.questions.map((q, qi) => (

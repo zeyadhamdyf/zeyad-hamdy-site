@@ -1,7 +1,8 @@
-import { CONTENT } from '../lib/content';
+import { getContent } from '../lib/contentstore';
 import { SITE_URL } from '../lib/seo';
 
-export default function sitemap() {
+export default async function sitemap() {
+  const CONTENT = await getContent();
   const now = new Date();
   const pages = [
     { url: SITE_URL + '/', lastModified: now, changeFrequency: 'weekly', priority: 1 },
