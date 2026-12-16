@@ -1,63 +1,6 @@
 {
-  "testimonials": [
-    {
-      "id": "tmxq8tyjp",
-      "name": "سارة ع.",
-      "rating": 5,
-      "text": "الشرح بسيط جدًا وبفهم من أول مرة، والتمارين بتثبت المعلومة.",
-      "status": "approved",
-      "createdAt": "2026-12-16T14:46:22.501Z",
-      "approvedAt": "2026-12-16T14:48:14.490Z"
-    }
-  ],
-  "students": [
-    {
-      "id": "smxq8r8oj",
-      "name": "أحمد محمود",
-      "phone": "01011112222",
-      "createdAt": "2026-12-16T14:44:15.667Z",
-      "status": "active",
-      "inviteToken": "",
-      "salt": "4100c6f0d942eeac6ebd6c80fd1ed981",
-      "hash": "4d2d99c8bb388195d6cb6112d744a349ebfe27f5e8c8e9e56ca6d220bd26a3b15889909e1a8e22f0cb9680f67b74c0cfe9fffc1175a21faac6d63242dbe15f23"
-    }
-  ],
-  "exams": [
-    {
-      "id": "emxq8twxq",
-      "title": "امتحان بايثون — الحصة ١",
-      "courseId": "",
-      "questions": [
-        {
-          "q": "إيه نوع البيانات اللي بيخزن نص؟",
-          "options": [
-            "str",
-            "int",
-            "list",
-            "dict"
-          ],
-          "correct": 0
-        }
-      ],
-      "createdAt": "2026-12-16T14:46:20.414Z"
-    }
-  ],
-  "attempts": [
-    {
-      "id": "amxq8wke5",
-      "studentId": "smxq8r8oj",
-      "studentName": "أحمد محمود",
-      "examId": "emxq8twxq",
-      "examTitle": "امتحان بايثون — الحصة ١",
-      "score": 1,
-      "total": 1,
-      "answers": [
-        {
-          "picked": 0,
-          "correct": 0
-        }
-      ],
-      "at": "2026-12-16T14:48:24.125Z"
-    }
-  ]
+  "testimonials": [],
+  "students": [],
+  "exams": [],
+  "attempts": []
 }

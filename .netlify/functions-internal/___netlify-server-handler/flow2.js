@@ -1,0 +1,51 @@
+const puppeteer = require('puppeteer-core');
+const OUT = '/downloads'; const BASE = 'http://localhost:3100';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+setTimeout(() => { console.error('GLOBAL TIMEOUT'); process.exit(2); }, 95000);
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars'] });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.setViewport({ width: 1440, height: 1100 });
+  await page.goto(BASE + '/admin', { waitUntil: 'domcontentloaded' });
+  await sleep(1200);
+  await page.evaluate(() => {
+    const ins = [...document.querySelectorAll('input')];
+    const set = (el, v) => { const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; s.call(el,v); el.dispatchEvent(new Event('input',{bubbles:true})); };
+    set(ins[0], 'Zeyadhamdy'); set(ins[1], 'zeyad-dev-2026');
+    [...document.querySelectorAll('button')].find(b => b.innerText.trim()==='دخول').click();
+  });
+  await sleep(2500);
+  await page.evaluate(() => { [...document.querySelectorAll('.adm-tab')].find(b => b.innerText.includes('الامتحانات')).click(); });
+  await sleep(800);
+  await page.evaluate(() => {
+    const set = (el, v) => { const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement; const s = Object.getOwnPropertyDescriptor(proto.prototype,'value').set; s.call(el,v); el.dispatchEvent(new Event('input',{bubbles:true})); };
+    const title = [...document.querySelectorAll('input')].find(i => i.placeholder && i.placeholder.includes('امتحان بايثون'));
+    if (title) set(title, 'امتحان بايثون — الحصة ١');
+    const q = [...document.querySelectorAll('input')].find(i => i.placeholder === 'نص السؤال');
+    if (q) set(q, 'إيه نوع البيانات اللي بيخزن نص؟');
+    const opts = [...document.querySelectorAll('.adm-q input.input')].filter(i => i.placeholder && i.placeholder.startsWith('اختيار'));
+    ['str','int','list','dict'].forEach((v,i) => { if (opts[i]) set(opts[i], v); });
+    const r = document.querySelector('.adm-q input[type=radio]'); if (r) r.click();
+  });
+  await sleep(600);
+  await page.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.innerText.includes('حفظ الامتحان')).click(); });
+  await sleep(2000);
+  await page.screenshot({ path: OUT + '/z23-admin-exams.png' });
+  console.log('exams shot');
+  await page.evaluate(async () => {
+    await fetch('/api/testimonials', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ name:'سارة ع.', rating:5, text:'الشرح بسيط جدًا وبفهم من أول مرة، والتمارين بتثبت المعلومة.' }) });
+  });
+  await page.evaluate(() => { [...document.querySelectorAll('.adm-tab')].find(b => b.innerText.includes('الآراء')).click(); });
+  await sleep(900);
+  await page.screenshot({ path: OUT + '/z24-admin-reviews-pending.png' });
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.innerText.includes('موافقة ونشر')); if (b) b.click(); });
+  await sleep(1800);
+  await page.screenshot({ path: OUT + '/z25-admin-reviews-approved.png' });
+  console.log('reviews shot');
+  await page.evaluate(() => { [...document.querySelectorAll('.adm-tab')].find(b => b.innerText.includes('الأسعار والصور')).click(); });
+  await sleep(900);
+  await page.screenshot({ path: OUT + '/z26-admin-content.png' });
+  console.log('content shot');
+  await browser.close();
+})().catch(e => { console.error('FAIL', e.message); process.exit(1); });

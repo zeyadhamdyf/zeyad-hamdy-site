@@ -8,11 +8,13 @@
     "start": "next start -p 3100"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "^5.16.12",
     "puppeteer-core": "^26.2.0"
   }
 }

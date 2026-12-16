@@ -273,8 +273,8 @@ export default function AdminApp() {
                 </div>
                 <div className="adm-bar-track"><div className={'adm-bar-fill ' + (level === 'ok' ? '' : level)} style={{ width: Math.max(1, pct) + '%' }} /></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', fontSize: 13, marginTop: 6, fontWeight: 700 }}>
-                  <span dir="ltr" style={{ color: level === 'danger' ? '#d64545' : level === 'warn' ? '#a9761b' : '#2f9e6b' }}>المستخدم: {mb(used)}</span>
-                  <span className="muted" dir="ltr">المتاح: {mb(left)}</span>
+                  <span style={{ color: level === 'danger' ? '#d64545' : level === 'warn' ? '#a9761b' : '#2f9e6b' }}><span>المستخدم: </span><bdi dir="ltr">{mb(used)}</bdi></span>
+                  <span className="muted"><span>المتاح: </span><bdi dir="ltr">{mb(left)}</bdi></span>
                 </div>
                 {level !== 'ok' ? (
                   <div className={'adm-alert ' + level}>
