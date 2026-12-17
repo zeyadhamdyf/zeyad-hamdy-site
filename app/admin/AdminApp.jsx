@@ -1,5 +1,4 @@
 'use client';
-import ThemeToggle from '../components/ThemeToggle';
 import { useEffect, useState } from 'react';
 import { parseQuestions } from './parseQuestions';
 
@@ -253,7 +252,6 @@ export default function AdminApp({ initialContent }) {
             <span style={{ fontSize: 16 }}>لوحة التحكم<small>{s.name}</small></span>
           </a>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <ThemeToggle />
             <button type="button" className="mini" onClick={() => load()}>تحديث</button>
             <button type="button" className="mini" onClick={async () => { try { await call('logout', {}); } catch {} setOk(false); setData(null); setPass(''); }}>خروج</button>
           </div>

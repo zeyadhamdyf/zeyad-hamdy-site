@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import ThemeToggle from './ThemeToggle';
 
 export default function SiteHeader({ name, nameEn }) {
   const [open, setOpen] = useState(false);
@@ -25,7 +24,6 @@ export default function SiteHeader({ name, nameEn }) {
             ))}
           </nav>
           <div className="head-cta">
-            <ThemeToggle />
             <a className="btn btn-gold btn-sm" href="/register">احجز مكانك</a>
             <button className="menu-btn" aria-label="القائمة" onClick={() => setOpen(!open)}>
               {open ? '×' : '☰'}
